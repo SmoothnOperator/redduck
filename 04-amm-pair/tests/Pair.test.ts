@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { network } from "hardhat";
-import { getAddress, parseEther } from "viem";
+import { getAddress, parseEther, zeroAddress } from "viem";
 
 const { viem, networkHelpers } = await network.connect();
 
@@ -287,6 +287,25 @@ describe("Pair (pull-based AMM)", function () {
       await assert.rejects(
         pair.write.swap([tokenA.address, 0n, 0n], { account: alice.account }),
         /InsufficientAmount/,
+      );
+    });
+  });
+
+  describe("constructor validation", function () {
+    it("reverts ZeroAddress for zero token addresses and IdenticalTokens for duplicate tokens", async function () {
+      const { tokenA } = await networkHelpers.loadFixture(deployFixture);
+
+      await assert.rejects(
+        viem.deployContract("Pair", [zeroAddress, tokenA.address]),
+        /ZeroAddress/,
+      );
+      await assert.rejects(
+        viem.deployContract("Pair", [tokenA.address, zeroAddress]),
+        /ZeroAddress/,
+      );
+      await assert.rejects(
+        viem.deployContract("Pair", [tokenA.address, tokenA.address]),
+        /IdenticalTokens/,
       );
     });
   });

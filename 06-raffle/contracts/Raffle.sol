@@ -75,6 +75,9 @@ contract Raffle is VRFConsumerBaseV2Plus {
         bytes32 _keyHash,
         uint32 _callbackGasLimit
     ) VRFConsumerBaseV2Plus(_coordinator) {
+        if (address(_token) == address(0) || address(_priceFeed) == address(0)) {
+            revert ZeroAddress();
+        }
         token = _token;
         priceFeed = _priceFeed;
         drawTime = _drawTime;

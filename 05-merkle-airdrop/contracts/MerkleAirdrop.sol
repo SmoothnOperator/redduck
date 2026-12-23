@@ -20,6 +20,8 @@ contract MerkleAirdrop {
 
     mapping(address => bool) public hasClaimed;
 
+    error ZeroAddress();
+    error ZeroAmount();
     error AlreadyClaimed();
     error InvalidProof();
     error InvalidSignature();
@@ -28,6 +30,9 @@ contract MerkleAirdrop {
     event Claimed(address indexed account, uint256 amount);
 
     constructor(IERC20 _token, bytes32 _merkleRoot, address _signer) {
+        if (address(_token) == address(0) || _signer == address(0)) {
+            revert ZeroAddress();
+        }
         token = _token;
         merkleRoot = _merkleRoot;
         signer = _signer;
@@ -35,6 +40,9 @@ contract MerkleAirdrop {
 
     /// @notice Claim `amount` tokens by proving `(msg.sender, amount)` is in `merkleRoot`.
     function claim(uint256 amount, bytes32[] calldata proof) external {
+        if (amount == 0) {
+            revert ZeroAmount();
+        }
         if (hasClaimed[msg.sender]) {
             revert AlreadyClaimed();
         }
@@ -57,6 +65,9 @@ contract MerkleAirdrop {
 
     /// @notice Claim `amount` tokens with an EIP-191 admin signature bound to chainId, contract, recipient, and amount.
     function claimWithSignature(uint256 amount, uint8 v, bytes32 r, bytes32 s) external {
+        if (amount == 0) {
+            revert ZeroAmount();
+        }
         if (hasClaimed[msg.sender]) {
             revert AlreadyClaimed();
         }

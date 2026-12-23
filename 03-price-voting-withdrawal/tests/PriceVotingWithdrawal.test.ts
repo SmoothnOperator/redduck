@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { network } from "hardhat";
-import { getAddress, parseEther } from "viem";
+import { getAddress, parseEther, zeroAddress } from "viem";
 
 const { viem, networkHelpers } = await network.connect();
 
@@ -321,6 +321,16 @@ describe("PriceVotingWithdrawal", function () {
 
       // Cannot finalize twice
       await assert.rejects(voting.write.finalize(), /AlreadyFinalized/);
+    });
+  });
+
+  describe("constructor validation", function () {
+    it("reverts ZeroAddress when token is zero address", async function () {
+      const now = await networkHelpers.time.latest();
+      await assert.rejects(
+        viem.deployContract("PriceVotingWithdrawal", [zeroAddress, BigInt(now + ONE_DAY)]),
+        /ZeroAddress/,
+      );
     });
   });
 });

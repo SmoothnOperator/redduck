@@ -39,6 +39,7 @@ contract PriceVoting {
     uint256 private _currentTokenPrice;
     bool private _finalized;
 
+    error ZeroAddress();
     error VotingEnded();
     error VotingActive();
     error AlreadyFinalized();
@@ -51,6 +52,9 @@ contract PriceVoting {
     event Claimed(address indexed voter, uint256 amount);
 
     constructor(IERC20 token_, uint256 votingEnd_) {
+        if (address(token_) == address(0)) {
+            revert ZeroAddress();
+        }
         _token = token_;
         _votingEnd = votingEnd_;
     }
@@ -65,11 +69,7 @@ contract PriceVoting {
             revert ZeroAmount();
         }
 
-        bool ok = _token.transferFrom(msg.sender, address(this), amount);
-        if (!ok) {
-            revert TransferFailed();
-        }
-
+        // Effects before interaction (CEI)
         _locked[msg.sender] += amount;
         uint256 newWeight = _weights[price] + amount;
         _weights[price] = newWeight;
@@ -80,6 +80,12 @@ contract PriceVoting {
             _isTie = false;
         } else if (newWeight == _leaderWeight) {
             _isTie = true;
+        }
+
+        // Interaction
+        bool ok = _token.transferFrom(msg.sender, address(this), amount);
+        if (!ok) {
+            revert TransferFailed();
         }
 
         emit Voted(msg.sender, price, amount);
