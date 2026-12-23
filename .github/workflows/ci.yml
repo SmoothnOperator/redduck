@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  solidity-ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint Solidity contracts
+        run: npx solhint "*/contracts/**/*.sol"
+
+      - name: Compile Solidity contracts
+        run: npm run compile
+
+      - name: Test 01-token
+        run: npm run test:01-token
+
+      - name: Test 02-price-voting
+        run: npm run test:02-price-voting
+
+      - name: Test 03-price-voting-withdrawal
+        run: npm run test:03-price-voting-withdrawal
+
+      - name: Test 04-amm-pair
+        run: npm run test:04-amm-pair
+
+      - name: Test 05-merkle-airdrop
+        run: npm run test:05-merkle-airdrop
+
+      - name: Test 06-raffle
+        run: npm run test:06-raffle
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
