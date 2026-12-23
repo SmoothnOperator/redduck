@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { network } from "hardhat";
-import { parseEther, getAddress, zeroHash } from "viem";
+import { parseEther, getAddress, zeroHash, zeroAddress } from "viem";
 import { MerkleTree, type AirdropEntry } from "./merkle.ts";
 import { signAirdropClaim } from "./signatures.ts";
 
@@ -351,6 +351,38 @@ describe("MerkleAirdrop", function () {
       await assert.rejects(
         airdrop.write.claim([entries[3].amount, tree.getProof(3)], { account: eve.account }),
         /AlreadyClaimed/,
+      );
+    });
+  });
+
+  describe("constructor and zero-amount validation", function () {
+    it("reverts ZeroAddress when token or signer is zero address", async function () {
+      const { tree, token, signer } = await networkHelpers.loadFixture(deployFixture);
+
+      await assert.rejects(
+        viem.deployContract("MerkleAirdrop", [zeroAddress, tree.root, signer.account.address]),
+        /ZeroAddress/,
+      );
+      await assert.rejects(
+        viem.deployContract("MerkleAirdrop", [token.address, tree.root, zeroAddress]),
+        /ZeroAddress/,
+      );
+    });
+
+    it("reverts ZeroAmount when claiming 0 via Merkle proof or signature", async function () {
+      const { tree, airdrop, chainId, signer, alice, dave } =
+        await networkHelpers.loadFixture(deployFixture);
+
+      await assert.rejects(
+        airdrop.write.claim([0n, tree.getProof(0)], { account: alice.account }),
+        /ZeroAmount/,
+      );
+
+      const daveAddr = getAddress(dave.account.address);
+      const { v, r, s } = await signAirdropClaim(signer, daveAddr, 0n, airdrop.address, chainId);
+      await assert.rejects(
+        airdrop.write.claimWithSignature([0n, v, r, s], { account: dave.account }),
+        /ZeroAmount/,
       );
     });
   });

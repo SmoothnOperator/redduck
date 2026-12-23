@@ -20,6 +20,8 @@ contract Pair is ERC20 {
     error InsufficientAmount();
     error InsufficientOutput();
     error InvalidToken();
+    error ZeroAddress();
+    error IdenticalTokens();
 
     event LiquidityAdded(address indexed who, uint256 amount0, uint256 amount1, uint256 liquidity);
     event LiquidityRemoved(address indexed who, uint256 amount0, uint256 amount1, uint256 liquidity);
@@ -33,6 +35,12 @@ contract Pair is ERC20 {
     }
 
     constructor(IERC20 _token0, IERC20 _token1) ERC20("Simple AMM LP", "sLP") {
+        if (address(_token0) == address(0) || address(_token1) == address(0)) {
+            revert ZeroAddress();
+        }
+        if (address(_token0) == address(_token1)) {
+            revert IdenticalTokens();
+        }
         token0 = _token0;
         token1 = _token1;
     }

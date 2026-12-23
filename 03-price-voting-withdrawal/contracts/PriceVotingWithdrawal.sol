@@ -93,6 +93,7 @@ contract PriceVotingWithdrawal {
     bool private _finalized;
 
     // Custom Errors
+    error ZeroAddress();
     error VotingEnded();
     error VotingActive();
     error AlreadyFinalized();
@@ -116,6 +117,9 @@ contract PriceVotingWithdrawal {
     event PriceFinalized(uint256 indexed price, uint256 weight);
 
     constructor(IERC20 token_, uint256 votingEnd_) {
+        if (address(token_) == address(0)) {
+            revert ZeroAddress();
+        }
         _token = token_;
         _votingEnd = votingEnd_;
     }
@@ -131,15 +135,17 @@ contract PriceVotingWithdrawal {
             revert ZeroAmount();
         }
 
-        bool ok = _token.transferFrom(msg.sender, address(this), amount);
-        if (!ok) {
-            revert TransferFailed();
-        }
-
+        // Effects before interaction (CEI)
         _votes[msg.sender][price] += amount;
         _locked[msg.sender] += amount;
         _weights[price] += amount;
         _totalWeight += amount;
+
+        // Interaction
+        bool ok = _token.transferFrom(msg.sender, address(this), amount);
+        if (!ok) {
+            revert TransferFailed();
+        }
 
         emit Voted(msg.sender, price, amount);
     }

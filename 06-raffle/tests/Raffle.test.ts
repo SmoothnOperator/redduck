@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { network } from "hardhat";
-import { getAddress, parseEther } from "viem";
+import { getAddress, parseEther, zeroAddress } from "viem";
 
 const { viem, networkHelpers } = await network.connect();
 
@@ -354,6 +354,50 @@ describe("Raffle", function () {
 
       // Cannot claim twice
       await assert.rejects(raffle.write.claim([0n], { account: alice.account }), /AlreadyClaimed/);
+    });
+  });
+
+  describe("constructor validation", function () {
+    it("reverts ZeroAddress when token, priceFeed, or coordinator is zero address", async function () {
+      const { btc, feed, coord, subId, drawTime } =
+        await networkHelpers.loadFixture(deployFixture);
+
+      await assert.rejects(
+        viem.deployContract("Raffle", [
+          zeroAddress,
+          feed.address,
+          drawTime,
+          coord.address,
+          subId,
+          KEY_HASH,
+          CALLBACK_GAS,
+        ]),
+        /ZeroAddress/,
+      );
+      await assert.rejects(
+        viem.deployContract("Raffle", [
+          btc.address,
+          zeroAddress,
+          drawTime,
+          coord.address,
+          subId,
+          KEY_HASH,
+          CALLBACK_GAS,
+        ]),
+        /ZeroAddress/,
+      );
+      await assert.rejects(
+        viem.deployContract("Raffle", [
+          btc.address,
+          feed.address,
+          drawTime,
+          zeroAddress,
+          subId,
+          KEY_HASH,
+          CALLBACK_GAS,
+        ]),
+        /ZeroAddress/,
+      );
     });
   });
 });
